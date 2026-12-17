@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#040612">
+<title>Nexa Bots by STNexa AI</title>
+<meta name="claude:search" content="Nexa Bots is a match-3 puzzle game from STNexa AI with cute robot characters instead of candy. Players swap neighbouring bots to line up three or more, make line, bomb and nova power-ups, and reach each level's target score within the move limit. Dark space look with cyan, violet and pink glow, like Candy Crush or Bejeweled.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#040612;--glass:rgba(255,255,255,.04);--line:rgba(255,255,255,.1);--ink:#f5f7ff;--mute:#9aa3c7;--grad:linear-gradient(90deg,#22d3ee,#a855f7 55%,#ec4899)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;background:radial-gradient(60% 40% at 85% 10%,rgba(168,85,247,.22),transparent 70%),radial-gradient(50% 35% at 0% 60%,rgba(34,211,238,.14),transparent 70%),radial-gradient(50% 40% at 100% 100%,rgba(236,72,153,.16),transparent 70%),var(--bg)}
+.gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+button{cursor:pointer;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 22px;font:600 16px Inter,sans-serif;color:var(--ink);background:var(--glass)}
+button.p{border:0;background:var(--grad);color:#0a0d1f;box-shadow:0 8px 28px rgba(168,85,247,.4)}
+button:focus-visible{outline:3px solid #22d3ee;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="nv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#a855f7"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+</defs></svg>
+
+<style>
+main{max-width:500px;margin:0 auto;padding:14px 14px 24px;display:flex;flex-direction:column;gap:12px;min-height:100%}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:22px;background:rgba(10,13,31,.6)}
+.brand{font-weight:800;font-size:17px;letter-spacing:-.01em}
+h1{margin:4px 2px 0;font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.03em}
+.hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st{border:1px solid var(--line);border-radius:16px;background:var(--glass);padding:8px 12px}
+.st span{font-size:13px;color:var(--mute)}
+.st b{display:block;font-size:26px;font-weight:800;line-height:1.15}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--grad);border-radius:99px;transition:width .4s}
+.goal{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-bottom:6px}
+</style>
+<main>
+<div class="nav"><span class="brand">STNexa <span class="gt">AI</span></span><button id="restart" type="button">Restart level</button></div>
+<h1>Nexa <span class="gt">Bots</span></h1>
+<div class="hud">
+<div class="st"><span>Level</span><b id="lvl">1</b></div>
+<div class="st"><span>Moves</span><b id="mv">20</b></div>
+<div class="st"><span>Score</span><b id="sc">0</b></div>
+</div>
+<div><div class="goal"><span>Target score</span><span id="tg">1800</span></div><div class="bar"><i id="pb"></i></div></div>
+
+<style>
+.wrap{position:relative;padding:8px;border:1px solid var(--line);border-radius:24px;background:rgba(12,16,40,.7);box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 0 1px rgba(168,85,247,.08) inset}
+#bd{position:relative;aspect-ratio:1;touch-action:none;border-radius:16px;background:repeating-conic-gradient(rgba(255,255,255,.035) 0 25%,transparent 0 50%) 0 0/25% 25%}
+.t{position:absolute;left:0;top:0;width:12.5%;height:12.5%;padding:.45%;transition:transform .26s cubic-bezier(.3,1.3,.6,1)}
+.t svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));transition:transform .15s}
+.t.sel svg{transform:scale(1.14);filter:drop-shadow(0 0 8px #fff)}
+.t.pop svg{animation:pop .24s ease-in forwards}
+@keyframes pop{0%{transform:scale(1.2);filter:brightness(2)}100%{transform:scale(0);opacity:0}}
+.t .sp{position:absolute;inset:14%;pointer-events:none;border-radius:30%}
+.sp.h{background:repeating-linear-gradient(0deg,transparent 0 22%,rgba(255,255,255,.75) 22% 30%,transparent 30% 48%);mix-blend-mode:overlay}
+.sp.v{background:repeating-linear-gradient(90deg,transparent 0 22%,rgba(255,255,255,.75) 22% 30%,transparent 30% 48%);mix-blend-mode:overlay}
+.sp.b{inset:2%;border-radius:50%;border:3px solid #fff;box-shadow:0 0 12px #fff,inset 0 0 10px #fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(.9);opacity:.6}}
+#bd.boom{animation:shake .3s}
+@keyframes shake{25%{transform:translate(3px,-2px)}50%{transform:translate(-3px,2px)}75%{transform:translate(2px,1px)}}
+#toast{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);pointer-events:none;font-weight:800;font-size:34px;letter-spacing:-.02em;opacity:0;white-space:nowrap;text-shadow:0 4px 20px rgba(168,85,247,.8)}
+#toast.on{animation:up 1s ease-out}
+@keyframes up{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%)}}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(4,6,18,.88);border-radius:24px;text-align:center;padding:20px;z-index:5}
+.ov.on{display:flex}
+.ov h2{margin:0;font-size:38px;line-height:1.05;font-weight:800;letter-spacing:-.03em}
+.ov p{margin:0;color:var(--mute)}
+.stars{font-size:40px;letter-spacing:6px;color:#2a2f52}
+.stars .on{color:#fbbf24;text-shadow:0 0 14px rgba(251,191,36,.7)}
+.ov .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+</style>
+<div class="wrap">
+<div id="bd" aria-label="Game board, 8 by 8 robots"></div>
+<div id="toast"></div>
+<div class="ov" id="win" role="dialog" aria-label="Level complete">
+<h2>Level <span class="gt">complete</span></h2>
+<div class="stars" id="stars"><span>★</span><span>★</span><span>★</span></div>
+<p id="wtxt">Score 0</p>
+<div class="row"><button id="replay" type="button">Play again</button><button class="p" id="next" type="button">Next level</button></div>
+</div>
+<div class="ov" id="lose" role="dialog" aria-label="Out of moves">
+<h2>Out of <span class="gt">moves</span></h2>
+<p id="ltxt">You needed 1500</p>
+<div class="row"><button class="p" id="retry" type="button">Try again</button></div>
+</div>
+</div>
+
+<style>
+.cast{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;color:var(--mute)}
+.cast svg{width:100%;max-width:46px;aspect-ratio:1;display:block;margin:0 auto 2px}
+.tips{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--glass);font-size:14px;color:var(--mute)}
+.tips b{color:var(--ink)}
+footer{margin-top:auto;text-align:center;font-size:13px;color:var(--mute)}
+footer a{color:var(--ink)}
+</style>
+<div class="cast" id="cast" aria-label="Meet the bots"></div>
+<p class="tips"><b>How to play:</b> swipe a bot into its neighbour, or tap two side by side, to line up 3 or more. Match <b>4</b> for a line bot, an <b>L or T</b> shape for a bomb bot, and <b>5</b> for a nova bot that clears every bot of one colour.</p>
+<footer>A game by STNexa AI, Surat · <a href="https://stnexaai.in">stnexaai.in</a></footer>
+</main>
+
+<script>
+{
+const N=8,T=6;
+const COL=['#22d3ee','#a855f7','#ec4899','#fbbf24','#34d399','#3b82f6'];
+const LIT=['#cffafe','#e9d5ff','#fbcfe8','#fef3c7','#d1fae5','#dbeafe'];
+const NAMES=['Cyro','Vio','Pixie','Sunny','Leafy','Blu'];
+const HEAD=[
+'<rect x="14" y="20" width="72" height="66" rx="20"/>',
+'<circle cx="50" cy="54" r="36"/>',
+'<path d="M50 16 84 35v36L50 90 16 71V35Z" stroke-linejoin="round" stroke-width="8"/>',
+'<rect x="8" y="26" width="84" height="56" rx="28"/>',
+'<path d="M50 14q6 0 10 5l26 27q5 6 0 12L60 85q-10 10-20 0L14 58q-5-6 0-12l26-27q4-5 10-5Z"/>',
+'<path d="M16 24q34-14 68 0v34q0 26-34 32Q16 84 16 58Z"/>'
+];
+const EYES=[
+'<circle cx="40" cy="54" r="6"/><circle cx="60" cy="54" r="6"/>',
+'<path d="M34 56q6-8 12 0M54 56q6-8 12 0" fill="none" stroke-width="4.5" stroke-linecap="round"/>',
+'<circle cx="40" cy="54" r="7"/><circle cx="60" cy="54" r="7"/><circle cx="42" cy="52" r="2.5" fill="#0b1024"/><circle cx="62" cy="52" r="2.5" fill="#0b1024"/>',
+'<rect x="33" y="50" width="13" height="8" rx="4"/><rect x="54" y="50" width="13" height="8" rx="4"/>',
+'<circle cx="40" cy="54" r="6"/><path d="M54 55q6-7 12 0" fill="none" stroke-width="4.5" stroke-linecap="round"/>',
+'<path d="M35 49l10 5-10 5M65 49l-10 5 10 5" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'
+];
+function bot(t){
+  if(t<0){
+    let p='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,r=i%2?20:44;p+=(i?'L':'M')+(50+r*Math.cos(a)).toFixed(1)+' '+(54+r*Math.sin(a)).toFixed(1)}
+    return `<svg viewBox="0 0 100 100"><path d="${p}Z" fill="url(#nv)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="43" cy="55" r="4" fill="#0b1024"/><circle cx="57" cy="55" r="4" fill="#0b1024"/><path d="M44 63q6 5 12 0" fill="none" stroke="#0b1024" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+  }
+  const c=COL[t],l=LIT[t];
+  return `<svg viewBox="0 0 100 100"><line x1="50" y1="20" x2="50" y2="8" stroke="${l}" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="8" r="6" fill="${l}"/><g fill="${c}" stroke="${c}">${HEAD[t]}</g><ellipse cx="34" cy="34" rx="12" ry="6" fill="#fff" opacity=".35" transform="rotate(-25 34 34)"/><rect x="26" y="40" width="48" height="32" rx="14" fill="#0b1024"/><g fill="${l}" stroke="${l}">${EYES[t]}</g><path d="M44 66q6 4 12 0" fill="none" stroke="${l}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+}
+const $=id=>document.getElementById(id);
+const bd=$('bd'),toast=$('toast');
+$('cast').innerHTML=NAMES.map((n,i)=>`<div>${bot(i)}${n}</div>`).join('');
+
+let G=[],uid=0,level=1,score=0,moves=20,busy=false,done=false,sel=null,maxLvl=1;
+try{maxLvl=+localStorage.getItem('nexaBotsLevel')||1}catch(e){}
+const els=new Map();
+const LV=n=>({moves:Math.max(14,22-Math.floor((n-1)/2)),target:1800+(n-1)*500});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rndT=()=>Math.floor(Math.random()*T);
+const tile=(t,s=null)=>({id:++uid,t,s});
+const inb=(r,c)=>r>=0&&r<N&&c>=0&&c<N;
+
+function runs(){
+  const out=[];
+  for(let r=0;r<N;r++){let c=0;while(c<N){const t=G[r][c]?G[r][c].t:-2;let e=c+1;while(t>=0&&e<N&&G[r][e]&&G[r][e].t===t)e++;if(t>=0&&e-c>=3)out.push({d:'h',cells:Array.from({length:e-c},(_,i)=>[r,c+i])});c=e}}
+  for(let c=0;c<N;c++){let r=0;while(r<N){const t=G[r][c]?G[r][c].t:-2;let e=r+1;while(t>=0&&e<N&&G[e][c]&&G[e][c].t===t)e++;if(t>=0&&e-r>=3)out.push({d:'v',cells:Array.from({length:e-r},(_,i)=>[r+i,c])});r=e}}
+  return out;
+}
+function hasMove(){
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const [dr,dc] of [[0,1],[1,0]]){
+    const r2=r+dr,c2=c+dc;if(!inb(r2,c2))continue;
+    if(G[r][c].s==='n'||G[r2][c2].s==='n')return true;
+    [G[r][c],G[r2][c2]]=[G[r2][c2],G[r][c]];const ok=runs().length>0;[G[r][c],G[r2][c2]]=[G[r2][c2],G[r][c]];
+    if(ok)return true;
+  }
+  return false;
+}
+function newBoard(){
+  do{
+    G=[];
+    for(let r=0;r<N;r++){G.push([]);for(let c=0;c<N;c++){let t;do t=rndT();while((c>=2&&G[r][c-1].t===t&&G[r][c-2].t===t)||(r>=2&&G[r-1][c].t===t&&G[r-2][c].t===t));const x=tile(t);x.from=r-N-1;G[r].push(x)}}
+  }while(!hasMove());
+}
+
+function render(){
+  const seen=new Set();
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const x=G[r][c];if(!x)continue;seen.add(x.id);
+    let el=els.get(x.id);
+    const pos=`translate(${c*100}%,${r*100}%)`;
+    if(!el){
+      el=document.createElement('div');el.className='t';
+      el.style.transition='none';el.style.transform=`translate(${c*100}%,${(x.from??r)*100}%)`;
+      bd.appendChild(el);els.set(x.id,el);void el.offsetWidth;el.style.transition='';delete x.from;
+    }
+    const k=x.t+'|'+x.s;
+    if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML=bot(x.t)+(x.s&&x.s!=='n'?`<span class="sp ${x.s}"></span>`:'')}
+    el.style.transform=pos;
+    el.classList.toggle('sel',!!sel&&sel[0]===r&&sel[1]===c);
+  }
+  for(const [id,el] of els)if(!seen.has(id)){el.remove();els.delete(id)}
+}
+function hud(){
+  const L=LV(level);
+  $('lvl').textContent=level;$('mv').textContent=moves;$('sc').textContent=score;$('tg').textContent=L.target;
+  $('pb').style.width=Math.min(100,score/L.target*100)+'%';
+}
+function say(txt){toast.textContent=txt;toast.className='';void toast.offsetWidth;toast.className='on gt'}
+
+function gravity(){
+  for(let c=0;c<N;c++){
+    let w=N-1;
+    for(let r=N-1;r>=0;r--)if(G[r][c]){G[w][c]=G[r][c];if(w!==r)G[r][c]=null;w--}
+    const k=w+1;
+    for(let r=w;r>=0;r--){const x=tile(rndT());x.from=r-k;G[r][c]=x}
+  }
+}
+async function blast(keys,chain,make=[]){
+  const set=new Set(keys),q=[...keys];let big=false;
+  const add=k=>{if(!set.has(k)&&G[k/N|0][k%N]){set.add(k);q.push(k)}};
+  while(q.length){
+    const k=q.pop(),r=k/N|0,c=k%N,x=G[r][c];if(!x||!x.s)continue;big=true;
+    if(x.s==='h')for(let j=0;j<N;j++)add(r*N+j);
+    if(x.s==='v')for(let j=0;j<N;j++)add(j*N+c);
+    if(x.s==='b')for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(inb(r+a,c+b))add((r+a)*N+c+b);
+    if(x.s==='n'){const t=rndT();for(let i=0;i<N*N;i++)if(G[i/N|0][i%N]?.t===t)add(i)}
+  }
+  score+=set.size*20*chain;hud();
+  if(chain>1)say(chain>3?'Unstoppable!':chain>2?'Super combo!':'Combo x'+chain);
+  if(big){bd.classList.remove('boom');void bd.offsetWidth;bd.classList.add('boom')}
+  set.forEach(k=>{const x=G[k/N|0][k%N];els.get(x.id)?.classList.add('pop')});
+  await sleep(240);
+  set.forEach(k=>{G[k/N|0][k%N]=null});
+  make.forEach(m=>{G[m.r][m.c]=tile(m.t,m.s)});
+  gravity();render();
+  await sleep(300);
+}
+async function resolve(swapped){
+  let chain=0;
+  for(;;){
+    const rs=runs();if(!rs.length)break;chain++;
+    const cnt=new Map(),clear=new Set(),make=[],used=new Set();
+    rs.forEach(run=>run.cells.forEach(([r,c])=>{const k=r*N+c;cnt.set(k,(cnt.get(k)||0)+1);clear.add(k)}));
+    cnt.forEach((v,k)=>{if(v>1){const r=k/N|0,c=k%N;make.push({r,c,t:G[r][c].t,s:'b'});used.add(k)}});
+    rs.forEach(run=>{
+      const L=run.cells.length;if(L<4||run.cells.some(([r,c])=>used.has(r*N+c)))return;
+      const [r,c]=run.cells.find(([a,b])=>swapped&&swapped.some(([x,y])=>x===a&&y===b))||run.cells[L>>1];
+      make.push(L>=5?{r,c,t:-1,s:'n'}:{r,c,t:G[r][c].t,s:run.d==='h'?'v':'h'});
+    });
+    await blast([...clear],chain,make);
+    swapped=null;
+  }
+}
+async function shuffle(){
+  const all=G.flat();
+  do{for(let i=all.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[all[i],all[j]]=[all[j],all[i]]}
+    for(let i=0;i<N*N;i++)G[i/N|0][i%N]=all[i];
+  }while(runs().length||!hasMove());
+  say('Shuffle!');render();await sleep(350);
+}
+async function trySwap(a,b){
+  if(busy||done)return;
+  const [r1,c1]=a,[r2,c2]=b;if(!inb(r2,c2))return;
+  busy=true;sel=null;
+  const A=G[r1][c1],B=G[r2][c2];
+  G[r1][c1]=B;G[r2][c2]=A;render();await sleep(180);
+  if(A.s==='n'||B.s==='n'){
+    moves--;hud();
+    if(A.s==='n'&&B.s==='n'){await blast(Array.from({length:N*N},(_,i)=>i),2)}
+    else{
+      const nv=A.s==='n'?A:B,o=nv===A?B:A,keys=[];
+      for(let i=0;i<N*N;i++){const x=G[i/N|0][i%N];if(x===nv)keys.push(i);else if(x.t===o.t){keys.push(i);if(o.s)x.s=o.s==='b'?'b':(Math.random()<.5?'h':'v')}}
+      if(o.s){render();await sleep(280)}
+      await blast(keys,1);
+    }
+    await resolve(null);
+  }else if(runs().length){moves--;hud();await resolve([a,b])}
+  else{G[r1][c1]=A;G[r2][c2]=B;render();await sleep(180)}
+  if(!hasMove())await shuffle();
+  busy=false;check();
+}
+function check(){
+  const L=LV(level);
+  if(score>=L.target){
+    done=true;const bonus=moves*60;score+=bonus;hud();
+    const st=score>=L.target*1.8?3:score>=L.target*1.35?2:1;
+    $('stars').innerHTML=[0,1,2].map(i=>`<span class="${i<st?'on':''}">★</span>`).join('');
+    $('wtxt').textContent=`Score ${score}`+(bonus?` · includes ${bonus} bonus for ${moves} moves left`:'');
+    if(level+1>maxLvl){maxLvl=level+1;try{localStorage.setItem('nexaBotsLevel',maxLvl)}catch(e){}}
+    setTimeout(()=>$('win').classList.add('on'),400);
+  }else if(moves<=0){
+    done=true;$('ltxt').textContent=`You scored ${score}. Level ${level} needs ${L.target}.`;
+    setTimeout(()=>$('lose').classList.add('on'),400);
+  }
+}
+function startLevel(n){
+  level=n;score=0;moves=LV(n).moves;done=false;busy=false;sel=null;
+  $('win').classList.remove('on');$('lose').classList.remove('on');
+  els.forEach(el=>el.remove());els.clear();
+  newBoard();render();hud();
+}
+
+let st=null;
+const cellAt=e=>{const b=bd.getBoundingClientRect(),c=Math.floor((e.clientX-b.left)/(b.width/N)),r=Math.floor((e.clientY-b.top)/(b.height/N));return inb(r,c)?[r,c]:null};
+bd.addEventListener('pointerdown',e=>{if(busy||done)return;const p=cellAt(e);if(!p)return;st={p,x:e.clientX,y:e.clientY,moved:false};try{bd.setPointerCapture(e.pointerId)}catch(_){}});
+bd.addEventListener('pointermove',e=>{
+  if(!st||st.moved)return;
+  const dx=e.clientX-st.x,dy=e.clientY-st.y,th=bd.clientWidth/N*.3;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<th)return;
+  st.moved=true;const [r,c]=st.p;
+  trySwap(st.p,Math.abs(dx)>Math.abs(dy)?[r,c+Math.sign(dx)]:[r+Math.sign(dy),c]);
+});
+bd.addEventListener('pointerup',()=>{
+  if(!st)return;
+  if(!st.moved&&!busy){
+    const p=st.p;
+    if(sel&&Math.abs(sel[0]-p[0])+Math.abs(sel[1]-p[1])===1){const s=sel;sel=null;trySwap(s,p)}
+    else{sel=sel&&sel[0]===p[0]&&sel[1]===p[1]?null:p;render()}
+  }
+  st=null;
+});
+bd.addEventListener('pointercancel',()=>{st=null});
+$('restart').addEventListener('click',()=>{if(!busy)startLevel(level)});
+$('retry').addEventListener('click',()=>startLevel(level));
+$('replay').addEventListener('click',()=>startLevel(level));
+$('next').addEventListener('click',()=>startLevel(level+1));
+
+function start(d){
+  if(d&&Array.isArray(d.g)&&d.g.length===N&&d.g.every(r=>r.every(Boolean))){
+    level=d.level;score=d.score;moves=d.moves;
+    G=d.g.map(row=>row.map(([t,s])=>tile(t,s)));
+    render();hud();check();
+  }else startLevel(maxLvl);
+}
+const H=window.claude?.hot;
+H?.snapshot?.(()=>busy?null:{level,score,moves,g:G.map(r=>r.map(x=>[x.t,x.s]))});
+H?.ready?H.ready(start):start(H?.data??{});
+}
+</script>
+</body>
+</html>
